@@ -102,19 +102,31 @@
 
   /* ── CUSTOM MARKERS ── */
   .custom-marker {
-    width:36px; height:36px;
+    width:var(--pin-size, 28px); height:var(--pin-size, 28px);
     border-radius:50% 50% 50% 0;
     transform:rotate(-45deg);
-    border:3px solid white;
-    box-shadow:0 4px 12px rgba(0,0,0,0.25);
+    border:2px solid white;
+    box-shadow:0 3px 8px rgba(0,0,0,0.25);
     cursor:pointer;
-    transition:transform 0.2s, box-shadow 0.2s;
+    transition:width 0.3s, height 0.3s, transform 0.2s, box-shadow 0.2s;
   }
-  .custom-marker:hover { box-shadow:0 6px 20px rgba(0,0,0,0.35); transform:rotate(-45deg) scale(1.15); }
-  .marker-inner { width:10px; height:10px; background:white; border-radius:50%; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); }
+  .custom-marker:hover { box-shadow:0 6px 20px rgba(0,0,0,0.35); transform:rotate(-45deg) scale(1.2); }
+  .marker-inner {
+    width:calc(var(--pin-size, 28px) * 0.32);
+    height:calc(var(--pin-size, 28px) * 0.32);
+    background:white; border-radius:50%;
+    position:absolute; top:50%; left:50%;
+    transform:translate(-50%,-50%);
+  }
   .marker-rohan   { background:linear-gradient(135deg, #e8556d, #ff9a3c); }
   .marker-friends { background:linear-gradient(135deg, #9b5de5, #00b4d8); }
   .marker-family  { background:linear-gradient(135deg, #06d6a0, #f4a823); }
+
+  /* Zoom-level pin sizes — updated via JS on zoomend */
+  body[data-zoom="far"]    { --pin-size: 10px; }
+  body[data-zoom="mid"]    { --pin-size: 18px; }
+  body[data-zoom="near"]   { --pin-size: 28px; }
+  body[data-zoom="close"]  { --pin-size: 36px; }
 
   /* ── MEMORY PANEL ── */
   .memory-panel {
@@ -226,12 +238,16 @@
   /* ── FLOATING EMOJIS ── */
   .floating-emojis { position:fixed; inset:0; pointer-events:none; z-index:2; overflow:hidden; }
   .float-emoji {
-    position:absolute; font-size:1.2rem; opacity:0;
-    animation:floatUp 8s ease-in infinite;
+    position:absolute; opacity:0;
+    animation:floatUp var(--dur, 8s) ease-in forwards;
+    pointer-events:none;
+    will-change:transform, opacity;
   }
   @keyframes floatUp {
-    0% { transform:translateY(0) rotate(0deg); opacity:0.7; }
-    100% { transform:translateY(-100vh) rotate(360deg); opacity:0; }
+    0%   { transform:translateY(0)        translateX(0)                   rotate(0deg)   scale(1);    opacity:0; }
+    8%   { opacity:1; }
+    50%  { transform:translateY(-50vh)    translateX(var(--drift, 30px))  rotate(180deg) scale(1.05); opacity:0.9; }
+    100% { transform:translateY(-105vh)   translateX(calc(var(--drift, 30px)*2)) rotate(360deg) scale(0.8); opacity:0; }
   }
 
   /* ── LEGEND ── */
@@ -307,6 +323,175 @@
 
   /* ── MAP TILE override for warmer feel ── */
   .leaflet-tile { filter:saturate(0.85) brightness(1.02); }
+
+  /* ── TABS ── */
+  .tabs { display:flex; gap:6px; }
+  .tab {
+    background:rgba(255,255,255,0.18); border:1.5px solid rgba(255,255,255,0.35);
+    color:white; font-family:'DM Sans',sans-serif; font-size:0.78rem; font-weight:600;
+    padding:7px 16px; border-radius:20px; cursor:pointer;
+    transition:all 0.2s; letter-spacing:0.03em; white-space:nowrap;
+  }
+  .tab:hover { background:rgba(255,255,255,0.3); }
+  .tab.active { background:white; color:var(--purple); border-color:white; }
+
+  /* ── VIEWS ── */
+  .view { position:fixed; top:62px; left:0; right:0; bottom:0; z-index:10; display:none; overflow-y:auto; }
+  .view.active { display:block; }
+
+  /* ── MESSAGES WALL ── */
+  #view-wall {
+    background:linear-gradient(160deg, #fff0f5 0%, #f5f0ff 50%, #fff8e8 100%);
+    padding:40px 32px;
+  }
+  .wall-header { text-align:center; margin-bottom:40px; }
+  .wall-header h2 { font-family:'Pacifico',cursive; font-size:2.2rem;
+    background:linear-gradient(135deg,#e8556d,#9b5de5); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .wall-header p { color:var(--ink-light); font-size:0.9rem; margin-top:8px; }
+
+  .wall-grid {
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr));
+    gap:24px; max-width:1400px; margin:0 auto;
+  }
+
+  .wall-card {
+    background:white; border-radius:18px;
+    box-shadow:0 4px 24px rgba(155,93,229,0.1);
+    overflow:hidden; transition:transform 0.2s, box-shadow 0.2s;
+    border:1.5px solid rgba(155,93,229,0.08);
+  }
+  .wall-card:hover { transform:translateY(-4px); box-shadow:0 10px 36px rgba(155,93,229,0.18); }
+
+  .wall-card-accent { height:5px; }
+  .accent-rohan   { background:linear-gradient(90deg,#e8556d,#ff9a3c); }
+  .accent-friends { background:linear-gradient(90deg,#9b5de5,#00b4d8); }
+  .accent-family  { background:linear-gradient(90deg,#06d6a0,#f4a823); }
+
+  .wall-card-body { padding:20px 22px; }
+  .wall-card-from { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .wall-from-avatar {
+    width:40px; height:40px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1rem; font-weight:700; color:white; flex-shrink:0;
+    font-family:'DM Sans',sans-serif;
+  }
+  .wall-from-name { font-weight:600; font-size:0.95rem; color:var(--ink); }
+  .wall-from-loc  { font-size:0.72rem; color:var(--ink-light); margin-top:1px; }
+
+  .wall-card-memory {
+    font-family:'Playfair Display',serif; font-style:italic;
+    font-size:0.88rem; line-height:1.75; color:var(--ink);
+    white-space:pre-line;
+    display:-webkit-box; -webkit-line-clamp:6; -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  .wall-card-memory.expanded { -webkit-line-clamp:unset; overflow:visible; }
+  .wall-read-more {
+    background:none; border:none; cursor:pointer;
+    color:var(--purple); font-size:0.75rem; font-weight:600;
+    margin-top:8px; padding:0; display:block;
+  }
+  .wall-card-footer {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-top:14px; padding-top:12px;
+    border-top:1px solid rgba(155,93,229,0.1);
+  }
+  .wall-card-when {
+    font-size:0.7rem; color:var(--ink-light);
+    background:var(--purple-light); padding:3px 10px; border-radius:10px;
+  }
+
+  /* ── TIMELINE ── */
+  #view-timeline {
+    background:linear-gradient(160deg,#fff8f0 0%,#f5f0ff 100%);
+    padding:40px 32px;
+  }
+  .timeline-header { text-align:center; margin-bottom:50px; }
+  .timeline-header h2 { font-family:'Pacifico',cursive; font-size:2.2rem;
+    background:linear-gradient(135deg,#f4a823,#e8556d); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .timeline-header p { color:var(--ink-light); font-size:0.9rem; margin-top:8px; }
+
+  .timeline-wrap { max-width:800px; margin:0 auto; position:relative; }
+  .timeline-wrap::before {
+    content:''; position:absolute; left:50%; top:0; bottom:0; width:3px;
+    background:linear-gradient(to bottom,#e8556d,#9b5de5,#f4a823,#00b4d8,#06d6a0);
+    transform:translateX(-50%); border-radius:2px;
+  }
+
+  .tl-item { display:flex; margin-bottom:40px; position:relative; }
+  .tl-item:nth-child(odd)  { flex-direction:row-reverse; }
+
+  .tl-content {
+    width:calc(50% - 36px);
+    background:white; border-radius:16px; padding:18px 20px;
+    box-shadow:0 4px 20px rgba(155,93,229,0.1);
+    border:1.5px solid rgba(155,93,229,0.08);
+    transition:transform 0.2s, box-shadow 0.2s;
+  }
+  .tl-content:hover { transform:translateY(-3px); box-shadow:0 8px 30px rgba(155,93,229,0.18); }
+
+  .tl-item:nth-child(odd)  .tl-content { margin-right:36px; }
+  .tl-item:nth-child(even) .tl-content { margin-left:36px; }
+
+  .tl-dot {
+    position:absolute; left:50%; top:20px;
+    width:18px; height:18px; border-radius:50%;
+    border:3px solid white; transform:translateX(-50%);
+    box-shadow:0 2px 8px rgba(0,0,0,0.2); z-index:2; flex-shrink:0;
+  }
+
+  .tl-year-badge {
+    position:absolute; left:50%; top:-14px; transform:translateX(-50%);
+    background:linear-gradient(135deg,#e8556d,#9b5de5);
+    color:white; font-size:0.72rem; font-weight:700;
+    padding:3px 12px; border-radius:12px; white-space:nowrap; z-index:3;
+    font-family:'DM Sans',sans-serif; letter-spacing:0.05em;
+  }
+
+  .tl-title { font-family:'Playfair Display',serif; font-size:1rem; font-weight:600; color:var(--ink); margin-bottom:4px; }
+  .tl-from  { font-size:0.7rem; color:var(--ink-light); margin-bottom:8px; }
+  .tl-memory {
+    font-size:0.82rem; line-height:1.65; color:var(--ink);
+    font-style:italic; font-family:'Playfair Display',serif;
+    display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden;
+    white-space:pre-line;
+  }
+  .tl-memory.expanded { -webkit-line-clamp:unset; overflow:visible; }
+  .tl-loc { font-size:0.68rem; color:var(--rose); margin-top:8px; font-weight:500; }
+
+  @media (max-width: 700px) {
+    .wall-grid { grid-template-columns:1fr; }
+    .timeline-wrap::before { left:20px; }
+    .tl-item, .tl-item:nth-child(odd) { flex-direction:column; padding-left:48px; }
+    .tl-content, .tl-item:nth-child(odd) .tl-content, .tl-item:nth-child(even) .tl-content { width:100%; margin:0; }
+    .tl-dot { left:20px; }
+    .tl-year-badge { left:20px; transform:none; }
+    .tabs .tab { font-size:0.7rem; padding:6px 10px; }
+  }
+
+
+  /* ── HOVER TOOLTIPS ── */
+  .map-tooltip {
+    position:fixed; z-index:800; pointer-events:none;
+    background:rgba(44,24,16,0.88); backdrop-filter:blur(6px);
+    color:white; border-radius:10px; padding:7px 12px;
+    font-size:0.75rem; font-family:'DM Sans',sans-serif;
+    max-width:200px; line-height:1.4;
+    box-shadow:0 4px 16px rgba(0,0,0,0.25);
+    transform:translate(-50%, -110%);
+    transition:opacity 0.15s;
+    white-space:nowrap;
+  }
+  .map-tooltip::after {
+    content:''; position:absolute; bottom:-6px; left:50%;
+    transform:translateX(-50%);
+    border:6px solid transparent;
+    border-top-color:rgba(44,24,16,0.88);
+    border-bottom:none;
+  }
+  .map-tooltip .tt-name { font-weight:600; font-size:0.8rem; }
+  .map-tooltip .tt-title { opacity:0.8; font-size:0.7rem; margin-top:1px; }
+
 </style>
 </head>
 <body>
@@ -314,6 +499,7 @@
 
 <!-- Floating birthday emojis -->
 <div class="floating-emojis" id="floatingEmojis"></div>
+<div class="map-tooltip" id="mapTooltip" style="display:none"></div>
 
 <div class="intro-overlay" id="introOverlay">
   <div class="intro-card">
@@ -333,10 +519,33 @@
       <div class="header-subtitle">🌸 Places that made us, us 🌸</div>
     </div>
   </div>
+  <nav class="tabs">
+    <button class="tab active" onclick="switchTab('map')" id="tab-map">🗺️ Map</button>
+    <button class="tab" onclick="switchTab('wall')" id="tab-wall">💌 Messages</button>
+    <button class="tab" onclick="switchTab('timeline')" id="tab-timeline">📅 Timeline</button>
+  </nav>
   <div class="pin-count" id="pinCount">loading...</div>
 </div>
 
 <div id="map"></div>
+
+<!-- Messages Wall View -->
+<div class="view" id="view-wall">
+  <div class="wall-header">
+    <h2>💌 Messages for Nidhi</h2>
+    <p>Every word, from everyone who loves you — read them slowly.</p>
+  </div>
+  <div class="wall-grid" id="wallGrid"></div>
+</div>
+
+<!-- Timeline View -->
+<div class="view" id="view-timeline">
+  <div class="timeline-header">
+    <h2>📅 A Life in Moments</h2>
+    <p>From 2008 to 2026 — the story of you, told by the people who were there.</p>
+  </div>
+  <div class="timeline-wrap" id="timelineWrap"></div>
+</div>
 
 <div class="memory-panel" id="memoryPanel">
   <button class="panel-close" onclick="closePanel()">✕</button>
@@ -693,8 +902,8 @@ const memories = [
     photoIds:["1YE3UzevXKjtaSDGnwWVQo5diV0-E9Pxt","1SFGsXLeMY9SaWucZVLjH2ieJYsS7H-xQ","1blrRYwntLrNOfuIPhZLRKY1jZV_kD0CT","1nTRua_f3v1Wn6dzokUugpMlajYeYdO4F"]
   },
   {
-    id:46, title:"Rohan bhai ki Shadi wali jagah 🎊", location:"Puri, Moharahbadi Children's Park, Kasimchak",
-    lat:19.8135, lng:85.8312, who:"Abhilasha, Rohan & his family, Pucchu, Abhilasha's mom, Nidhi's entire family", when:"Aug 2025–forever",
+    id:46, title:"Rohan bhai ki Shadi wali jagah 🎊", location:""Kasimchak, near Dulhin Bazar, Bihar"", //'s Park, Kasimchak",
+    lat:25.3966, lng:84.8640, who:"Abhilasha, Rohan & his family, Pucchu, Abhilasha's mom, Nidhi's entire family", when:"Aug 2025–forever",
     from:"Abhilasha", color:"family",
     memory:"Do not know when we became each other's family, sharing vulnerable as well as happy spaces",
     photoIds:["1NKpMD9ynOWXalooh3PSW8t-sjsltw66P","1c9aM3XShJVcm_Dl1DKYpb3IXlniWTkwy","1KpQ_2RtuZ7VH73jbfDIKy_b8OUBg2Os0","1aMnbOLtM0CpBiFtXIDJAkxmZE-KDGcMd"]
@@ -730,6 +939,15 @@ function initMap() {
   });
 
   document.getElementById('pinCount').textContent = memories.length + ' memories';
+
+  // Zoom-responsive pin sizes
+  function updateZoomClass() {
+    var z = map.getZoom();
+    var level = z < 5 ? 'far' : z < 7 ? 'mid' : z < 10 ? 'near' : 'close';
+    document.body.setAttribute('data-zoom', level);
+  }
+  map.on('zoomend', updateZoomClass);
+  updateZoomClass();
 }
 
 function openMemory(mem) {
@@ -793,26 +1011,270 @@ function closeIntro() {
   o.style.opacity = '0';
   setTimeout(function(){ o.style.display='none'; }, 500);
 }
+
+function showTooltip(e, mem) {
+  var tt = document.getElementById('mapTooltip');
+  tt.innerHTML = '<div class="tt-name">✍️ ' + mem.from + '</div><div class="tt-title">' + mem.title + '</div>';
+  tt.style.display = 'block';
+  tt.style.left = e.originalEvent.clientX + 'px';
+  tt.style.top  = e.originalEvent.clientY + 'px';
+}
+function moveTooltip(e) {
+  var tt = document.getElementById('mapTooltip');
+  tt.style.left = e.originalEvent.clientX + 'px';
+  tt.style.top  = e.originalEvent.clientY + 'px';
+}
+function hideTooltip() {
+  document.getElementById('mapTooltip').style.display = 'none';
+}
 </script>
+
 <script>
-// Floating birthday emojis
+// ── TAB SWITCHING ──────────────────────────────────────────────
+var currentTab = 'map';
+
+function switchTab(tab) {
+  currentTab = tab;
+  // Update tab buttons
+  document.querySelectorAll('.tab').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('tab-' + tab).classList.add('active');
+
+  // Show/hide views
+  document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
+  if (tab !== 'map') {
+    document.getElementById('view-' + tab).classList.add('active');
+    // Close map panel if open
+    document.getElementById('memoryPanel').classList.remove('open');
+    document.body.classList.remove('panel-open');
+    if (map) map.invalidateSize();
+  }
+
+  // Show/hide map elements
+  var mapEl = document.getElementById('map');
+  var panel = document.getElementById('memoryPanel');
+  var legend = document.querySelector('.legend');
+  var floatEmoji = document.getElementById('floatingEmojis');
+
+  if (tab === 'map') {
+    mapEl.style.display = 'block';
+    panel.style.display = 'block';
+    legend.style.display = 'block';
+    if (map) setTimeout(function(){ map.invalidateSize(); }, 50);
+  } else {
+    mapEl.style.display = 'none';
+    panel.style.display = 'none';
+    legend.style.display = 'none';
+  }
+
+  // Render content if needed
+  if (tab === 'wall' && !document.getElementById('wallGrid').hasChildNodes()) renderWall();
+  if (tab === 'timeline' && !document.getElementById('timelineWrap').hasChildNodes()) renderTimeline();
+}
+
+// ── AVATAR COLOURS ─────────────────────────────────────────────
+var avatarColors = {
+  rohan:   ['#e8556d','#ff9a3c'],
+  friends: ['#9b5de5','#00b4d8'],
+  family:  ['#06d6a0','#f4a823']
+};
+
+function getInitials(name) {
+  return name.trim().split(' ').map(function(w){ return w[0]; }).join('').toUpperCase().slice(0,2);
+}
+
+// ── RENDER MESSAGES WALL ───────────────────────────────────────
+function renderWall() {
+  var grid = document.getElementById('wallGrid');
+  grid.innerHTML = '';
+
+  // Sort: Rohan first (romantic), then friends alphabetically, then family
+  var sorted = memories.slice().sort(function(a,b) {
+    var order = {rohan:0, friends:1, family:2};
+    if (order[a.color] !== order[b.color]) return order[a.color] - order[b.color];
+    return a.from.localeCompare(b.from);
+  });
+
+  sorted.forEach(function(mem) {
+    if (!mem.memory || mem.memory.trim().length < 3) return;
+
+    var colors = avatarColors[mem.color];
+    var cardId = 'wcard-' + mem.id;
+    var memId  = 'wmem-'  + mem.id;
+
+    var card = document.createElement('div');
+    card.className = 'wall-card';
+    card.innerHTML =
+      '<div class="wall-card-accent accent-' + mem.color + '"></div>' +
+      '<div class="wall-card-body">' +
+        '<div class="wall-card-from">' +
+          '<div class="wall-from-avatar" style="background:linear-gradient(135deg,' + colors[0] + ',' + colors[1] + ')">' +
+            getInitials(mem.from) +
+          '</div>' +
+          '<div>' +
+            '<div class="wall-from-name">' + mem.from + '</div>' +
+            '<div class="wall-from-loc">📍 ' + mem.location + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<p class="wall-card-memory" id="' + memId + '">' + mem.memory + '</p>' +
+        '<button class="wall-read-more" id="btn-' + mem.id + '" onclick="toggleExpand(' + mem.id + ')">Read more ↓</button>' +
+        '<div class="wall-card-footer">' +
+          '<span class="wall-card-when">📅 ' + mem.when + '</span>' +
+          '<button onclick="goToPin(' + mem.id + ')" style="background:none;border:none;cursor:pointer;font-size:0.72rem;color:var(--purple);font-weight:600;">See on map →</button>' +
+        '</div>' +
+      '</div>';
+
+    grid.appendChild(card);
+
+    // Check if read more is needed
+    var memEl = document.getElementById(memId);
+    var btnEl = document.getElementById('btn-' + mem.id);
+    setTimeout(function() {
+      if (memEl && memEl.scrollHeight <= memEl.clientHeight + 4) {
+        if (btnEl) btnEl.style.display = 'none';
+      }
+    }, 100);
+  });
+}
+
+function toggleExpand(id) {
+  var memEl = document.getElementById('wmem-' + id);
+  var btnEl = document.getElementById('btn-' + id);
+  if (!memEl) return;
+  var expanded = memEl.classList.toggle('expanded');
+  if (btnEl) btnEl.textContent = expanded ? 'Show less ↑' : 'Read more ↓';
+}
+
+function goToPin(id) {
+  switchTab('map');
+  setTimeout(function() {
+    var mem = memories.find(function(m){ return m.id === id; });
+    if (mem) openMemory(mem);
+  }, 300);
+}
+
+// ── RENDER TIMELINE ────────────────────────────────────────────
+function renderTimeline() {
+  var wrap = document.getElementById('timelineWrap');
+  wrap.innerHTML = '';
+
+  // Parse year from when string
+  function getYear(when) {
+    var m = when.match(/(20\d\d|19\d\d)/);
+    return m ? parseInt(m[1]) : 2025;
+  }
+
+  var sorted = memories.slice().sort(function(a,b) {
+    var ya = getYear(a.when), yb = getYear(b.when);
+    if (ya !== yb) return ya - yb;
+    return a.id - b.id;
+  });
+
+  var lastYear = null;
+  var colors = avatarColors;
+  var dotColors = { rohan:'#e8556d', friends:'#9b5de5', family:'#06d6a0' };
+
+  sorted.forEach(function(mem, i) {
+    var year = getYear(mem.when);
+    var c = colors[mem.color];
+    var memId = 'tlmem-' + mem.id;
+
+    var item = document.createElement('div');
+    item.className = 'tl-item';
+
+    var yearBadge = '';
+    if (year !== lastYear) {
+      yearBadge = '<div class="tl-year-badge">' + year + '</div>';
+      lastYear = year;
+    }
+
+    item.innerHTML =
+      yearBadge +
+      '<div class="tl-dot" style="background:linear-gradient(135deg,' + c[0] + ',' + c[1] + ')"></div>' +
+      '<div class="tl-content">' +
+        '<div class="tl-title">' + mem.title + '</div>' +
+        '<div class="tl-from">✍️ ' + mem.from + ' &nbsp;•&nbsp; 👥 ' + mem.who.split(',')[0].trim() + (mem.who.split(',').length > 1 ? ' +' + (mem.who.split(',').length-1) : '') + '</div>' +
+        '<p class="tl-memory" id="' + memId + '">' + mem.memory + '</p>' +
+        '<button class="wall-read-more" id="tlbtn-' + mem.id + '" onclick="toggleExpandTl(' + mem.id + ')">Read more ↓</button>' +
+        '<div class="tl-loc">📍 ' + mem.location + '</div>' +
+      '</div>';
+
+    wrap.appendChild(item);
+
+    // Check if read more needed
+    var memEl = document.getElementById(memId);
+    var btnEl = document.getElementById('tlbtn-' + mem.id);
+    setTimeout(function() {
+      if (memEl && memEl.scrollHeight <= memEl.clientHeight + 4) {
+        if (btnEl) btnEl.style.display = 'none';
+      }
+    }, 150);
+  });
+}
+
+function toggleExpandTl(id) {
+  var memEl = document.getElementById('tlmem-' + id);
+  var btnEl = document.getElementById('tlbtn-' + id);
+  if (!memEl) return;
+  var expanded = memEl.classList.toggle('expanded');
+  if (btnEl) btnEl.textContent = expanded ? 'Show less ↑' : 'Read more ↓';
+}
+</script>
+
+<script>
+// Floating birthday emojis — frequent, big, varied
 (function() {
-  var emojis = ['🎂','🎈','🌸','🎉','🕯️','🎁','🌺','🎊','💐','✨','🦋','🌟'];
+  // Balloons get 3x weight by repeating them
+  var emojis = [
+    '🎈','🎈','🎈','🎈','🎈','🎈','🎈','🎈',
+    '🎂','🎂','🎂',
+    '🎉','🎉','🎉',
+    '🎊','🎊','🎊',
+    '🕯️','🕯️','🕯️',
+    '🌸','🌸','🌺','🌺','💐','💐',
+    '🎁','🎁',
+    '✨','✨','⭐','🌟','💫','✨',
+    '🦋','🦋',
+    '💖','💗','💝','💕','❤️','🩷','🩵','💜','🧡','💛',
+    '🍰','🧁','🍭','🍬','🍫',
+    '🥳','🥳','🥳',
+    '👑','💎','🌈','🌙','☀️','🌻','🌷','🪷',
+    '🎵','🎶','🎼',
+    '🥂','🍾',
+    '🪄','🎀','🪅','🪩','🎠'
+  ];
+
   var container = document.getElementById('floatingEmojis');
+
   function spawnEmoji() {
     var el = document.createElement('div');
     el.className = 'float-emoji';
     el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
-    el.style.left = Math.random()*100 + 'vw';
-    el.style.bottom = '-40px';
-    el.style.animationDuration = (6 + Math.random()*6) + 's';
-    el.style.animationDelay = (Math.random()*2) + 's';
-    el.style.fontSize = (0.8 + Math.random()*0.8) + 'rem';
+    el.style.left = (Math.random()*105 - 2) + 'vw';
+    el.style.bottom = '-60px';
+
+    // Bigger size range — 1.5rem to 4rem
+    var size = 1.5 + Math.random() * 2.8;
+    el.style.fontSize = size + 'rem';
+
+    // Varied speed
+    var duration = 5 + Math.random() * 7;
+    el.style.animationDuration = duration + 's';
+    el.style.animationDelay = '0s';
+
+    // Random horizontal drift via CSS var
+    var drift = (Math.random() - 0.5) * 120;
+    el.style.setProperty('--drift', drift + 'px');
+
+    // Random opacity
+    el.style.opacity = 0.65 + Math.random() * 0.35;
+
     container.appendChild(el);
-    setTimeout(function(){ el.remove(); }, 14000);
+    setTimeout(function(){ el.remove(); }, (duration + 1) * 1000);
   }
-  setInterval(spawnEmoji, 1800);
-  for(var i=0;i<5;i++) setTimeout(spawnEmoji, i*400);
+
+  // Spawn every 300ms for density, burst on load
+  setInterval(spawnEmoji, 300);
+  for(var i = 0; i < 25; i++) setTimeout(spawnEmoji, i * 120);
 })();
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" onload="initMap()"></script>
